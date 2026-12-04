@@ -379,14 +379,14 @@ export default async function DashboardPage({
         <p className="mt-1 text-sm text-stone-500">
           {dict.dashboard.perGameHint}
         </p>
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 flex flex-nowrap gap-4">
           {stats.perGame.map(({ game, totalMatches, winRate }) => {
             const isActive = selectedGame?.id === game.id;
             return (
               <Link
                 key={game.id}
                 href={isActive ? "/dashboard" : `/dashboard?game=${game.slug}`}
-                className={`rounded-xl border p-6 text-left transition-colors ${
+                className={`min-w-0 flex-1 overflow-hidden rounded-xl border p-6 text-left transition-colors ${
                   isActive
                     ? "border-amber-500/70 bg-stone-800/80"
                     : "border-stone-800 bg-stone-900/60 hover:border-stone-700"
@@ -394,14 +394,14 @@ export default async function DashboardPage({
               >
                 <Badge>{pickLocalized(locale, game.nameKo, game.nameEn)}</Badge>
                 {totalMatches > 0 ? (
-                  <p className="mt-4 text-sm text-stone-400">
+                  <p className="mt-4 truncate text-sm text-stone-400">
                     {formatTemplate(dict.dashboard.playedSummaryTemplate, {
                       count: totalMatches,
                       rate: formatPercent(winRate),
                     })}
                   </p>
                 ) : (
-                  <p className="mt-4 text-sm text-stone-500">
+                  <p className="mt-4 truncate text-sm text-stone-500">
                     {dict.dashboard.noMatchesForGame}
                   </p>
                 )}
