@@ -12,6 +12,7 @@ const GAME_ART: Record<string, string> = {
   "dune-imperium": "/games/dune.jpeg",
   seti: "/games/seti.jpeg",
   "terraforming-mars": "/games/tfm.jpeg",
+  wingspan: "/games/wingspan.jpeg",
 };
 
 export default async function NewMatchGamePage() {
