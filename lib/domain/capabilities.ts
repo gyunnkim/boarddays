@@ -1,4 +1,8 @@
-export type SupportedGameSlug = "dune-imperium" | "seti" | "terraforming-mars";
+export type SupportedGameSlug =
+  | "dune-imperium"
+  | "seti"
+  | "terraforming-mars"
+  | "wingspan";
 
 export interface PlayerColorOption {
   value: string;
@@ -278,6 +282,33 @@ export function getGameCapability(slug: string): GameCapability | null {
         // 프로모 기업 10종은 확장팩이 아니다(사용자 확정). groupSlug는
         // player_factions.group_slug='promo'와 일치해야 한다.
         promoFactions: { labelKo: "프로모 기업 추가", groupSlug: "promo" },
+      };
+    case "wingspan":
+      return {
+        // 윙스팬은 진영/리더 같은 비대칭 플레이어 구성이 없다 — 모든
+        // 플레이어가 동일한 조건으로 새를 모은다(docs/games/wingspan.md
+        // 참고).
+        hasFactions: false,
+        // 공식 룰의 최종 점수 = 새 카드 + 보너스 카드 + 라운드 목표 + 알
+        // 1점/개 + 저장한 먹이 1점/개 + 숨긴 카드 1점/개 (사용자 확정 요청에
+        // 따라 공식 룰 확인 후 반영, docs/games/wingspan.md 참고). 확장팩
+        // (유럽/오세아니아/아시아)이 추가해도 이 6개 항목 구성 자체는
+        // 바뀌지 않아 확장팩별로 분기하지 않는다.
+        scoreComponents: [
+          { key: "bird_score", labelKo: "새 카드" },
+          { key: "bonus_card_score", labelKo: "보너스 카드" },
+          { key: "round_goal_score", labelKo: "라운드 목표" },
+          { key: "egg_score", labelKo: "알" },
+          { key: "cached_food_score", labelKo: "저장한 먹이" },
+          { key: "tucked_card_score", labelKo: "숨긴 카드" },
+        ],
+        // hasMegacredits/megacreditsLabel은 이름과 달리 "최종 점수에는
+        // 합산되지 않고 동점일 때만 비교하는 플레이어별 숫자 자원" 입력
+        // 필드를 켜는 범용 capability다(테라포밍 마스의 MC와 동일한
+        // 메커니즘을 재사용). 윙스팬 공식 동점 처리 규칙이 "남은(사용하지
+        // 않은) 먹이 토큰이 많은 쪽이 승리"이므로 그 값을 여기 입력받는다.
+        hasMegacredits: true,
+        megacreditsLabel: "남은 먹이 토큰 (동점 타이브레이커)",
       };
     default:
       return null;
