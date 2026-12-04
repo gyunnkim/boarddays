@@ -43,6 +43,15 @@ export interface BaseSelectionOption {
    * 없는 기본 베이스다 (예: 듄: 임페리움).
    */
   impliedExpansionSlug: string | null;
+  /**
+   * 이 베이스를 선택했을 때 player_factions.expansion_id가 null인(어떤
+   * 확장팩에도 속하지 않아 항상 선택 가능한) 리더를 선택지에 포함할지
+   * 결정한다. 예: "듄: 임페리움"을 베이스로 선택하면 본편 가문 리더
+   * (expansion_id가 null)를 고를 수 있지만, "듄 임페리움: 봉기"를
+   * 베이스로 선택하면 본편 리더가 아니라 봉기 자체 리더 풀을 쓰는
+   * 스탠드얼론 게임이라 본편 리더는 선택할 수 없다(사용자 확정).
+   */
+  includesBaseFactions: boolean;
 }
 
 export interface BaseSelectionConfig {
@@ -86,7 +95,7 @@ export interface FactionExtraRequirement {
   /**
    * 이 확장팩 slug도 함께 선택되어야 한다. player_factions.expansion_id가
    * 가리키는 "주" 확장팩 하나만으로는 표현할 수 없는 "두 확장팩을 모두
-   * 선택해야 쓸 수 있는 리더"(예: 불멸의 익스 출신 리더는 익스의 부상도
+   * 선택해야 쓸 수 있는 리더"(예: 혈통의 익스 출신 리더는 익스의 부상도
    * 함께 있어야 한다) 같은 경우에 쓴다.
    */
   requiresExpansionSlug: string;
@@ -178,11 +187,16 @@ export function getGameCapability(slug: string): GameCapability | null {
               slug: "dune-imperium",
               labelKo: "듄: 임페리움",
               impliedExpansionSlug: null,
+              includesBaseFactions: true,
             },
             {
               slug: "dune-imperium-uprising",
               labelKo: "듄 임페리움: 봉기",
               impliedExpansionSlug: "uprising",
+              // 봉기는 본편 가문 리더가 아니라 자체 리더 풀을 쓰는
+              // 스탠드얼론 게임이다(사용자 확정) — 본편 리더(expansion_id
+              // null)는 이 베이스에서 선택할 수 없다.
+              includesBaseFactions: false,
             },
           ],
         },
@@ -195,9 +209,9 @@ export function getGameCapability(slug: string): GameCapability | null {
           groupSlug: "choam",
           requiresBaseSlug: "dune-imperium-uprising",
         },
-        // 불멸 확장의 "코타 오닥스"는 익스 출신 리더라 불멸과 익스의 부상이
+        // 혈통 확장의 "코타 오닥스"는 익스 출신 리더라 혈통과 익스의 부상이
         // 모두 선택되어 있어야 고를 수 있다(사용자 확정). player_factions
-        // 행의 expansion_id는 불멸로 두고, 여기서 익스의 부상 요구사항을
+        // 행의 expansion_id는 혈통으로 두고, 여기서 익스의 부상 요구사항을
         // 추가로 건다.
         factionExtraRequirements: [
           { factionSlug: "cota-odax", requiresExpansionSlug: "rise-of-ix" },

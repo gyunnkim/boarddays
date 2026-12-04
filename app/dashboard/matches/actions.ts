@@ -299,7 +299,7 @@ export async function createMatch(
 
   // factionExtraRequirements 검증: player_factions.expansion_id(주 확장팩)
   // 만으로는 표현되지 않는 "리더 선택 시 다른 확장팩도 함께 선택되어야
-  // 한다" 규칙(예: 불멸의 코타 오닥스는 익스의 부상도 필요)을 확인한다.
+  // 한다" 규칙(예: 혈통의 코타 오닥스는 익스의 부상도 필요)을 확인한다.
   // 클라이언트의 UI 필터링과 무관하게 서버에서 다시 확인한다.
   if (capability.factionExtraRequirements && capability.factionExtraRequirements.length > 0) {
     const usedFactionIds = players

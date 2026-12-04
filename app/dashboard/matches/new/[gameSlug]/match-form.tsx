@@ -278,11 +278,21 @@ export function MatchForm({
     !capability.promoFactions?.requiresBaseSlug ||
     effectiveBaseSlug === capability.promoFactions.requiresBaseSlug;
 
+  // 베이스가 없는 게임은 항상 본편 리더(expansion_id null)를 선택할 수
+  // 있고, 베이스가 있는 게임(듄)은 그 베이스의 includesBaseFactions로
+  // 판단한다 — "듄 임페리움: 봉기"는 본편 가문 리더가 아니라 자체 리더
+  // 풀을 쓰는 스탠드얼론 게임이라 본편 리더를 선택할 수 없다.
+  const baseFactionsEnabled =
+    !capability.baseSelection || (selectedBaseOption?.includesBaseFactions ?? true);
+
   const availableFactions = factions.filter((f) => {
     if (capability.promoFactions && f.group_slug === capability.promoFactions.groupSlug) {
       return promoFactionsEnabled && promoFactionsOn;
     }
-    if (!(f.expansion_id === null || effectiveExpansionIds.has(f.expansion_id))) {
+    if (f.expansion_id === null) {
+      return baseFactionsEnabled;
+    }
+    if (!effectiveExpansionIds.has(f.expansion_id)) {
       return false;
     }
     const extraRequirement = capability.factionExtraRequirements?.find(
