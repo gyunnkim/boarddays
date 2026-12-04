@@ -11,6 +11,10 @@ import {
 } from "react";
 import { createMatch } from "../../actions";
 import type { GameCapability } from "@/lib/domain/capabilities";
+import {
+  computeAvailableFactions,
+  resolveMatchSelection,
+} from "@/lib/domain/match-selection";
 import type { Locale } from "@/lib/i18n/config";
 import { pickLocalized } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionary";
@@ -236,73 +240,36 @@ export function MatchForm({
     writeDraft(game.slug, draft);
   }, [game.slug, draft]);
 
+  // 베이스/확장팩/프로모 토글 선택 상태로부터 매치 입력 화면이 필요한
+  // 파생값을 전부 계산한다 — 이 로직은 듄의 베이스 선택 기능 개발 중 여러
+  // 번 회귀가 발생해서 순수 함수로 분리하고 유닛 테스트로 검증한다
+  // (lib/domain/match-selection.ts, lib/domain/match-selection.test.ts 참고).
   // 복원된 draft가 이 기능 추가 이전에 저장된 경우 baseSlug가 없을 수
-  // 있으므로, 없으면 첫 번째 베이스(기본값)로 취급한다.
-  const effectiveBaseSlug =
-    baseSlug ?? capability.baseSelection?.options[0]?.slug ?? null;
-  const selectedBaseOption = capability.baseSelection?.options.find(
-    (o) => o.slug === effectiveBaseSlug,
-  );
-  // 선택한 베이스가 "스탠드얼론으로도 쓰이는 확장팩"(예: 듄 임페리움: 봉기)인
-  // 경우, 그 확장팩은 항상 사용된 것으로 간주해 체크박스 목록에서 숨기고
-  // 별도 hidden input으로 항상 제출한다.
-  const impliedExpansion = selectedBaseOption?.impliedExpansionSlug
-    ? expansions.find((e) => e.slug === selectedBaseOption.impliedExpansionSlug)
-    : undefined;
-  const selectableExpansions = impliedExpansion
-    ? expansions.filter((e) => e.id !== impliedExpansion.id)
-    : expansions;
-
-  // 베이스가 암시하는 확장팩(impliedExpansion)은 체크박스 상태
-  // (expansionIds)에는 들어있지 않고 별도 hidden input으로만 제출되므로,
-  // "선택된 확장팩" 판단에는 항상 이 값까지 합친 집합을 써야 한다. 그렇지
-  // 않으면 베이스로 "듄 임페리움: 봉기"를 선택해도 봉기가 추가하는 리더가
-  // 선택지에 나타나지 않는다.
-  const effectiveExpansionIds = useMemo(() => {
-    const ids = new Set(expansionIds);
-    if (impliedExpansion) ids.add(impliedExpansion.id);
-    return ids;
-  }, [expansionIds, impliedExpansion]);
-
-  const selectedExpansionSlugs = useMemo(
+  // 있는데, resolveMatchSelection이 null일 때 첫 번째 베이스(기본값)로
+  // 대체해 처리한다.
+  const selection = useMemo(
     () =>
-      new Set(
-        expansions
-          .filter((e) => effectiveExpansionIds.has(e.id))
-          .map((e) => e.slug),
-      ),
-    [expansions, effectiveExpansionIds],
+      resolveMatchSelection({
+        capability,
+        expansions,
+        baseSlug,
+        expansionIds,
+      }),
+    [capability, expansions, baseSlug, expansionIds],
   );
+  const {
+    effectiveBaseSlug,
+    impliedExpansion,
+    selectableExpansions,
+    effectiveExpansionIds,
+    selectedExpansionSlugs,
+    promoFactionsEnabled,
+  } = selection;
 
-  const promoFactionsEnabled =
-    !capability.promoFactions?.requiresBaseSlug ||
-    effectiveBaseSlug === capability.promoFactions.requiresBaseSlug;
-
-  // 베이스가 없는 게임은 항상 본편 리더(expansion_id null)를 선택할 수
-  // 있고, 베이스가 있는 게임(듄)은 그 베이스의 includesBaseFactions로
-  // 판단한다 — "듄 임페리움: 봉기"는 본편 가문 리더가 아니라 자체 리더
-  // 풀을 쓰는 스탠드얼론 게임이라 본편 리더를 선택할 수 없다.
-  const baseFactionsEnabled =
-    !capability.baseSelection || (selectedBaseOption?.includesBaseFactions ?? true);
-
-  const availableFactions = factions.filter((f) => {
-    if (capability.promoFactions && f.group_slug === capability.promoFactions.groupSlug) {
-      return promoFactionsEnabled && promoFactionsOn;
-    }
-    if (f.expansion_id === null) {
-      return baseFactionsEnabled;
-    }
-    if (!effectiveExpansionIds.has(f.expansion_id)) {
-      return false;
-    }
-    const extraRequirement = capability.factionExtraRequirements?.find(
-      (r) => r.factionSlug === f.slug,
-    );
-    if (extraRequirement) {
-      return selectedExpansionSlugs.has(extraRequirement.requiresExpansionSlug);
-    }
-    return true;
-  });
+  const availableFactions = useMemo(
+    () => computeAvailableFactions(factions, capability, selection, promoFactionsOn),
+    [factions, capability, selection, promoFactionsOn],
+  );
 
   // 확장팩 선택이 바뀌어 더 이상 선택 불가능해진 값은 렌더링 시점에 걸러낸다
   // (effect에서 setState로 동기화하지 않고 파생값으로 계산).
