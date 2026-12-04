@@ -253,13 +253,26 @@ export function MatchForm({
     ? expansions.filter((e) => e.id !== impliedExpansion.id)
     : expansions;
 
-  const selectedExpansionSlugs = useMemo(() => {
+  // 베이스가 암시하는 확장팩(impliedExpansion)은 체크박스 상태
+  // (expansionIds)에는 들어있지 않고 별도 hidden input으로만 제출되므로,
+  // "선택된 확장팩" 판단에는 항상 이 값까지 합친 집합을 써야 한다. 그렇지
+  // 않으면 베이스로 "듄 임페리움: 봉기"를 선택해도 봉기가 추가하는 리더가
+  // 선택지에 나타나지 않는다.
+  const effectiveExpansionIds = useMemo(() => {
     const ids = new Set(expansionIds);
     if (impliedExpansion) ids.add(impliedExpansion.id);
-    return new Set(
-      expansions.filter((e) => ids.has(e.id)).map((e) => e.slug),
-    );
-  }, [expansions, expansionIds, impliedExpansion]);
+    return ids;
+  }, [expansionIds, impliedExpansion]);
+
+  const selectedExpansionSlugs = useMemo(
+    () =>
+      new Set(
+        expansions
+          .filter((e) => effectiveExpansionIds.has(e.id))
+          .map((e) => e.slug),
+      ),
+    [expansions, effectiveExpansionIds],
+  );
 
   const promoFactionsEnabled =
     !capability.promoFactions?.requiresBaseSlug ||
@@ -269,7 +282,7 @@ export function MatchForm({
     if (capability.promoFactions && f.group_slug === capability.promoFactions.groupSlug) {
       return promoFactionsEnabled && promoFactionsOn;
     }
-    if (!(f.expansion_id === null || expansionIds.includes(f.expansion_id))) {
+    if (!(f.expansion_id === null || effectiveExpansionIds.has(f.expansion_id))) {
       return false;
     }
     const extraRequirement = capability.factionExtraRequirements?.find(
@@ -310,7 +323,7 @@ export function MatchForm({
     ? expansions.find((e) => e.slug === capability.colonyDraw!.expansionSlug)
     : undefined;
   const coloniesEnabled = Boolean(
-    colonyExpansion && expansionIds.includes(colonyExpansion.id),
+    colonyExpansion && effectiveExpansionIds.has(colonyExpansion.id),
   );
   const effectiveDrawnColonyIds = coloniesEnabled ? drawnColonyIds : [];
   const colonyById = new Map(colonies.map((c) => [c.id, c]));
