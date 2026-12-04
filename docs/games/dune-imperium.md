@@ -16,10 +16,26 @@
 
 | 표시명     | slug          | 비고               |
 | ---------- | ------------- | ------------------ |
+| 봉기       | uprising      | 확장팩이자 스탠드얼론 게임(베이스)으로도 쓸 수 있다. 아래 [베이스 선택](#베이스-선택-확정) 참고 |
 | 익스의 부상 | rise-of-ix    | 세부 capability 확인 필요 |
 | 불멸       | immortality   | 세부 capability 확인 필요 |
+| 혈통       | bloodlines    | 세부 capability 확인 필요 |
 
 slug는 안정적으로 유지하고, 화면 표시명(한글)과 분리해서 관리한다.
+
+## 베이스 선택 (확정)
+
+"듄 임페리움: 봉기"는 확장팩으로도, 스탠드얼론 게임(베이스)으로도 쓸 수
+있다(사용자 확정, 2026-12-04). 매치 입력 화면은 먼저 베이스를 선택받는다.
+
+| 베이스           | slug                      | 선택 가능한 확장팩                      |
+| ---------------- | ------------------------- | ---------------------------------------- |
+| 듄: 임페리움       | dune-imperium             | 봉기, 익스의 부상, 불멸, 혈통 (4종)       |
+| 듄 임페리움: 봉기  | dune-imperium-uprising    | 익스의 부상, 불멸, 혈통 (3종, 봉기 자체는 항상 사용된 것으로 간주) |
+
+구현은 `lib/domain/capabilities.ts`의 `baseSelection`(게임 공통 메커니즘)으로
+처리하고, "봉기 자체가 베이스인지/확장팩인지"를 UI 컴포넌트에서 직접
+분기하지 않는다.
 
 ## 매치 입력 필드 (확정)
 
@@ -60,6 +76,50 @@ slug는 안정적으로 유지하고, 화면 표시명(한글)과 분리해서 �
 | 모리타니 | moritani | 유나 모리타니 "공주" | "Princess" Yuna Moritani | princess-yuna-moritani |
 | 모리타니 | moritani | 헌드로 모리타니 자작 | Viscount Hundro Moritani | viscount-hundro-moritani |
 
+### 봉기 (uprising) 확장 추가 리더
+
+가문 구분이 애매해 house 묶음 없이 추가한다(사용자 확정). 영문 표기는
+한글 표기를 바탕으로 한 표기이며 공식 영문 표기 확인이 필요하다.
+
+| 리더 (KR) | 리더 (EN, 확인 필요) | slug |
+| --- | --- | --- |
+| 무앗딥 | Muad'Dib | muad-dib |
+| 페이드 로타 하코넨 | Feyd-Rautha Harkonnen | feyd-rautha-harkonnen |
+| 레이디 마고트 펜링 | Lady Margot Fenring | lady-margot-fenring |
+| 레이디 제시카 | Lady Jessica | lady-jessica |
+| 이룰란 공주 | Princess Irulan | princess-irulan |
+| 스타반 튜엑 | Staban Tuek | staban-tuek |
+| 거니 할렉 | Gurney Halleck | gurney-halleck |
+| 레이디 앰버 메툴리 | Lady Amber Metulli | lady-amber-metulli |
+
+### 초암공사(CHOAM) — 봉기 베이스 전용 체크버튼
+
+베이스로 "듄 임페리움: 봉기"를 선택했을 때만 켤 수 있는 체크버튼(사용자
+확정, 하드 모드 성격). 켜면 아래 리더가 선택지에 추가된다.
+
+| 리더 (KR) | 리더 (EN, 확인 필요) | slug |
+| --- | --- | --- |
+| 샤담 코리노 4세 | Shaddam Corrino IV | shaddam-corrino-iv |
+
+### 불멸 (immortality) 확장 추가 리더
+
+가문 구분이 애매해 house 묶음 없이 추가한다(사용자 확정). "코타 오닥스"는
+익스 출신 리더라 불멸과 익스의 부상이 모두 선택되어 있어야 고를 수 있다.
+영문 표기는 한글 표기를 바탕으로 한 표기이며 공식 영문 표기 확인이
+필요하다.
+
+| 리더 (KR) | 리더 (EN, 확인 필요) | slug | 비고 |
+| --- | --- | --- | --- |
+| 던칸 아이다호 | Duncan Idaho | duncan-idaho | |
+| 리에트 카인즈 | Liet-Kynes | liet-kynes | |
+| 가이우스 헬렌 모히암 | Gaius Helen Mohiam | gaius-helen-mohiam | |
+| 하시미르 펜링 백작 | Count Hasimir Fenring | count-hasimir-fenring | |
+| 조타수 이르쿤 | Helmsman Irkun | helmsman-irkun | |
+| 에스마르 튜엑 | Esmar Tuek | esmar-tuek | |
+| 파이터 드 브리즈 | Piter De Vries | piter-de-vries | |
+| 챤니 | Chani | chani | |
+| 코타 오닥스 | Cota Odax | cota-odax | 익스의 부상도 함께 선택되어야 함 |
+
 ## Capability
 
 - `hasFactions: true`, `factionLabel: "리더"` — 리더는 게임 공통
@@ -67,10 +127,21 @@ slug는 안정적으로 유지하고, 화면 표시명(한글)과 분리해서 �
   따라 선택 가능한 리더 목록이 늘어난다 (`lib/domain/capabilities.ts` 참고).
 - `playerColors`: 빨강/노랑/파랑/초록 4색. 한 매치 내에서 색상은 유일해야
   한다 (`app/dashboard/matches/actions.ts`).
+- `baseSelection`: 베이스로 "듄: 임페리움" 또는 "듄 임페리움: 봉기"를
+  선택한다. 선택한 베이스의 `impliedExpansionSlug` 확장팩은 "사용 확장팩"
+  체크박스 목록에서 숨기고 항상 사용된 것으로 저장한다.
+- `promoFactions`(초암공사/CHOAM): `requiresBaseSlug`가 "듄 임페리움: 봉기"
+  베이스일 때만 체크버튼을 노출한다. 켜면 샤담 코리노 4세가 선택지에
+  추가된다.
+- `factionExtraRequirements`: 코타 오닥스처럼 주 확장팩(불멸) 외에 다른
+  확장팩(익스의 부상)도 함께 선택되어야 하는 리더에 적용한다.
 
 ## TODO / 확인 필요
 
-- 불멸(immortality) 확장팩이 매치 입력에 추가하는 필드
+- 불멸(immortality) 확장팩이 매치 입력에 추가하는 필드(리더 외 다른 필드)
+- 봉기(uprising)/불멸(immortality)/혈통(bloodlines) 리더 영문 표기(name_en)
+  공식 확인 — 지금은 한글 표기를 바탕으로 한 추정 표기다
+- 혈통(bloodlines) 확장이 추가하는 리더/필드
 - 5인 플레이, 솔로 모드 지원 여부
 - 동점 처리 규칙
 

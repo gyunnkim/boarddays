@@ -79,6 +79,7 @@ function draftStorageKey(gameSlug: string) {
 
 interface DraftState {
   expansionIds: string[];
+  baseSlug: string | null;
   players: PlayerRow[];
   factionByRow: Record<string, string>;
   colorByRow: Record<string, string>;
@@ -97,6 +98,7 @@ function createDefaultDraft(
   defaultExpansionIds: string[],
   myNames: string[],
   myTricode: string | null,
+  defaultBaseSlug: string | null,
 ): DraftState {
   const initialPlayers: PlayerRow[] = [
     { id: nextRowId() },
@@ -105,6 +107,7 @@ function createDefaultDraft(
   ];
   return {
     expansionIds: defaultExpansionIds,
+    baseSlug: defaultBaseSlug,
     players: initialPlayers,
     factionByRow: {},
     colorByRow: {},
@@ -177,10 +180,16 @@ export function MatchForm({
   const nameListId = `${formId}-my-names`;
 
   const [draft, setDraft] = useState<DraftState>(() =>
-    createDefaultDraft(defaultExpansionIds, myNames, myTricode),
+    createDefaultDraft(
+      defaultExpansionIds,
+      myNames,
+      myTricode,
+      capability.baseSelection?.options[0]?.slug ?? null,
+    ),
   );
   const {
     expansionIds,
+    baseSlug,
     players,
     factionByRow,
     colorByRow,
@@ -224,11 +233,49 @@ export function MatchForm({
     writeDraft(game.slug, draft);
   }, [game.slug, draft]);
 
+  // 복원된 draft가 이 기능 추가 이전에 저장된 경우 baseSlug가 없을 수
+  // 있으므로, 없으면 첫 번째 베이스(기본값)로 취급한다.
+  const effectiveBaseSlug =
+    baseSlug ?? capability.baseSelection?.options[0]?.slug ?? null;
+  const selectedBaseOption = capability.baseSelection?.options.find(
+    (o) => o.slug === effectiveBaseSlug,
+  );
+  // 선택한 베이스가 "스탠드얼론으로도 쓰이는 확장팩"(예: 듄 임페리움: 봉기)인
+  // 경우, 그 확장팩은 항상 사용된 것으로 간주해 체크박스 목록에서 숨기고
+  // 별도 hidden input으로 항상 제출한다.
+  const impliedExpansion = selectedBaseOption?.impliedExpansionSlug
+    ? expansions.find((e) => e.slug === selectedBaseOption.impliedExpansionSlug)
+    : undefined;
+  const selectableExpansions = impliedExpansion
+    ? expansions.filter((e) => e.id !== impliedExpansion.id)
+    : expansions;
+
+  const selectedExpansionSlugs = useMemo(() => {
+    const ids = new Set(expansionIds);
+    if (impliedExpansion) ids.add(impliedExpansion.id);
+    return new Set(
+      expansions.filter((e) => ids.has(e.id)).map((e) => e.slug),
+    );
+  }, [expansions, expansionIds, impliedExpansion]);
+
+  const promoFactionsEnabled =
+    !capability.promoFactions?.requiresBaseSlug ||
+    effectiveBaseSlug === capability.promoFactions.requiresBaseSlug;
+
   const availableFactions = factions.filter((f) => {
     if (capability.promoFactions && f.group_slug === capability.promoFactions.groupSlug) {
-      return promoFactionsOn;
+      return promoFactionsEnabled && promoFactionsOn;
     }
-    return f.expansion_id === null || expansionIds.includes(f.expansion_id);
+    if (!(f.expansion_id === null || expansionIds.includes(f.expansion_id))) {
+      return false;
+    }
+    const extraRequirement = capability.factionExtraRequirements?.find(
+      (r) => r.factionSlug === f.slug,
+    );
+    if (extraRequirement) {
+      return selectedExpansionSlugs.has(extraRequirement.requiresExpansionSlug);
+    }
+    return true;
   });
 
   // 확장팩 선택이 바뀌어 더 이상 선택 불가능해진 값은 렌더링 시점에 걸러낸다
@@ -239,16 +286,6 @@ export function MatchForm({
       effectiveFactionByRow[rowId] = factionId;
     }
   }
-
-  const selectedExpansionSlugs = useMemo(
-    () =>
-      new Set(
-        expansions
-          .filter((e) => expansionIds.includes(e.id))
-          .map((e) => e.slug),
-      ),
-    [expansions, expansionIds],
-  );
 
   const factionsEnabled =
     capability.hasFactions &&
@@ -274,6 +311,23 @@ export function MatchForm({
   );
   const effectiveDrawnColonyIds = coloniesEnabled ? drawnColonyIds : [];
   const colonyById = new Map(colonies.map((c) => [c.id, c]));
+
+  function setBaseSlug(slug: string) {
+    setDraft((prev) => {
+      // CHOAM 체크버튼처럼 특정 베이스에서만 켤 수 있는 토글은, 그 베이스를
+      // 벗어나면 꺼진 상태로 되돌린다(체크박스 UI 자체가 사라지므로 상태만
+      // 남아 샤담 코리노 4세 같은 리더가 몰래 선택 가능한 상태로 남는 것을
+      // 막는다).
+      const requiresBaseSlug = capability.promoFactions?.requiresBaseSlug;
+      const resetPromoFactions =
+        requiresBaseSlug !== undefined && requiresBaseSlug !== slug;
+      return {
+        ...prev,
+        baseSlug: slug,
+        promoFactionsOn: resetPromoFactions ? false : prev.promoFactionsOn,
+      };
+    });
+  }
 
   function toggleExpansion(id: string) {
     setDraft((prev) => ({
@@ -502,13 +556,41 @@ export function MatchForm({
         </datalist>
       )}
 
-      {expansions.length > 0 && (
+      {capability.baseSelection && (
+        <fieldset className="space-y-3">
+          <legend className="text-sm font-medium text-stone-200">
+            {capability.baseSelection.labelKo}
+          </legend>
+          <div className="flex flex-wrap gap-3">
+            {capability.baseSelection.options.map((option) => (
+              <label
+                key={option.slug}
+                className="flex items-center gap-2 rounded-md border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-200"
+              >
+                <input
+                  type="radio"
+                  name="base_slug_ui"
+                  checked={effectiveBaseSlug === option.slug}
+                  onChange={() => setBaseSlug(option.slug)}
+                />
+                {option.labelKo}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {impliedExpansion && (
+        <input type="hidden" name="expansion_ids" value={impliedExpansion.id} />
+      )}
+
+      {selectableExpansions.length > 0 && (
         <fieldset className="space-y-3">
           <legend className="text-sm font-medium text-stone-200">
             {dict.expansionsUsed}
           </legend>
           <div className="flex flex-wrap gap-3">
-            {expansions.map((expansion) => (
+            {selectableExpansions.map((expansion) => (
               <label
                 key={expansion.id}
                 className="flex items-center gap-2 rounded-md border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-200"
@@ -527,7 +609,7 @@ export function MatchForm({
         </fieldset>
       )}
 
-      {capability.promoFactions && (
+      {capability.promoFactions && promoFactionsEnabled && (
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 rounded-md border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-200">
             <input

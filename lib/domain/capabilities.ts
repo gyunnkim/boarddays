@@ -32,6 +32,26 @@ export interface MapGroupOption {
   labelKo: string;
 }
 
+export interface BaseSelectionOption {
+  slug: string;
+  labelKo: string;
+  /**
+   * 이 베이스를 선택하면 이 확장팩 slug가 항상 사용된 것으로 간주한다.
+   * 매치 입력 화면은 이 확장팩을 "사용 확장팩" 체크박스 목록에서 숨기고
+   * expansion_ids에 강제로 포함시킨다 — 스탠드얼론으로도 쓰이는 베이스
+   * 자체이므로 선택 해제할 수 없다. null이면 강제로 포함하는 확장팩이
+   * 없는 기본 베이스다 (예: 듄: 임페리움).
+   */
+  impliedExpansionSlug: string | null;
+}
+
+export interface BaseSelectionConfig {
+  /** 베이스 선택 UI 영역에 표시할 라벨. */
+  labelKo: string;
+  /** 첫 번째 항목을 매치 입력 화면의 기본 선택값으로 사용한다. */
+  options: BaseSelectionOption[];
+}
+
 export interface PromoFactionsConfig {
   /** "프로모 기업 추가" 토글 버튼에 표시할 라벨. */
   labelKo: string;
@@ -42,6 +62,25 @@ export interface PromoFactionsConfig {
    * 여부를 저장한다.
    */
   groupSlug: string;
+  /**
+   * 있으면 baseSelection에서 이 베이스 slug를 선택했을 때만 토글 UI를
+   * 보여준다 (예: 듄 임페리움: 봉기 베이스에서만 켤 수 있는 "초암공사"
+   * 체크버튼). 없으면 베이스와 무관하게 항상 노출한다 (테라포밍 마스의
+   * "프로모 기업 추가"처럼 baseSelection이 없는 게임).
+   */
+  requiresBaseSlug?: string;
+}
+
+export interface FactionExtraRequirement {
+  /** 이 진영(player_factions) slug를 선택하면 추가 조건을 요구한다. */
+  factionSlug: string;
+  /**
+   * 이 확장팩 slug도 함께 선택되어야 한다. player_factions.expansion_id가
+   * 가리키는 "주" 확장팩 하나만으로는 표현할 수 없는 "두 확장팩을 모두
+   * 선택해야 쓸 수 있는 리더"(예: 불멸의 익스 출신 리더는 익스의 부상도
+   * 함께 있어야 한다) 같은 경우에 쓴다.
+   */
+  requiresExpansionSlug: string;
 }
 
 export interface GameCapability {
@@ -81,6 +120,19 @@ export interface GameCapability {
    * 의미가 있다.
    */
   promoFactions?: PromoFactionsConfig;
+  /**
+   * 있으면 매치 입력 화면에 "베이스" 선택 UI를 켠다 (예: 듄 임페리움은
+   * 베이스로 "듄: 임페리움" 또는 스탠드얼론으로도 쓰이는 "듄 임페리움:
+   * 봉기"를 선택할 수 있다). 선택한 베이스에 따라 그 베이스의
+   * impliedExpansionSlug 확장팩은 "사용 확장팩" 체크박스 목록에서 숨겨지고
+   * 항상 사용된 것으로 저장된다.
+   */
+  baseSelection?: BaseSelectionConfig;
+  /**
+   * 있으면 특정 진영(리더 등)을 선택했을 때 player_factions.expansion_id
+   * (주 확장팩)만으로는 표현되지 않는 추가 확장팩 선택 요구사항을 적용한다.
+   */
+  factionExtraRequirements?: FactionExtraRequirement[];
 }
 
 /**
@@ -99,6 +151,42 @@ export function getGameCapability(slug: string): GameCapability | null {
           { value: "yellow", labelKo: "노랑" },
           { value: "blue", labelKo: "파랑" },
           { value: "green", labelKo: "초록" },
+        ],
+        // "듄 임페리움: 봉기"는 확장팩으로도, 스탠드얼론 게임(베이스)으로도
+        // 쓸 수 있다(사용자 확정). 베이스로 "듄: 임페리움"을 선택하면 봉기가
+        // 다른 확장팩과 동등한 선택지로 노출되고(4종: 봉기/익스의 부상/
+        // 불멸/혈통), 베이스로 "듄 임페리움: 봉기"를 선택하면 봉기 자체는
+        // 항상 사용된 것으로 간주해 선택지에서 빠지고 나머지 3종만 남는다.
+        baseSelection: {
+          labelKo: "베이스",
+          options: [
+            {
+              slug: "dune-imperium",
+              labelKo: "듄: 임페리움",
+              impliedExpansionSlug: null,
+            },
+            {
+              slug: "dune-imperium-uprising",
+              labelKo: "듄 임페리움: 봉기",
+              impliedExpansionSlug: "uprising",
+            },
+          ],
+        },
+        // "초암공사(CHOAM)"는 봉기를 베이스로 선택했을 때만 켤 수 있는
+        // 하드 모드 성격의 체크버튼이다(사용자 확정). 켜면 샤담 코리노 4세
+        // 리더가 선택지에 추가된다. group_slug는
+        // player_factions.group_slug='choam'과 일치해야 한다.
+        promoFactions: {
+          labelKo: "초암공사(CHOAM) 추가",
+          groupSlug: "choam",
+          requiresBaseSlug: "dune-imperium-uprising",
+        },
+        // 불멸 확장의 "코타 오닥스"는 익스 출신 리더라 불멸과 익스의 부상이
+        // 모두 선택되어 있어야 고를 수 있다(사용자 확정). player_factions
+        // 행의 expansion_id는 불멸로 두고, 여기서 익스의 부상 요구사항을
+        // 추가로 건다.
+        factionExtraRequirements: [
+          { factionSlug: "cota-odax", requiresExpansionSlug: "rise-of-ix" },
         ],
       };
     case "seti":
