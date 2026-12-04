@@ -9,7 +9,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { createMatch } from "../../actions";
+import type { CreateMatchState } from "../../actions";
 import type { GameCapability } from "@/lib/domain/capabilities";
 import {
   computeAvailableFactions,
@@ -61,7 +61,7 @@ interface ColonyOption {
   name_en: string;
 }
 
-interface PlayerRow {
+export interface PlayerRow {
   id: string;
 }
 
@@ -81,7 +81,7 @@ function draftStorageKey(gameSlug: string) {
   return `boarddays:match-draft:v${DRAFT_VERSION}:${gameSlug}`;
 }
 
-interface DraftState {
+export interface DraftState {
   expansionIds: string[];
   baseSlug: string | null;
   players: PlayerRow[];
@@ -168,6 +168,9 @@ export function MatchForm({
   defaultExpansionIds,
   locale,
   dict,
+  action,
+  mode = "create",
+  initialDraft,
 }: {
   game: GameOption;
   expansions: ExpansionOption[];
@@ -180,12 +183,22 @@ export function MatchForm({
   defaultExpansionIds: string[];
   locale: Locale;
   dict: Dictionary["matchForm"];
+  action: (state: CreateMatchState, formData: FormData) => Promise<CreateMatchState>;
+  /**
+   * "edit"이면 localStorage 임시 저장을 읽거나 쓰지 않는다 — 임시 저장
+   * 키는 게임 slug 기준으로 공용이라, 수정 화면이 거기 끼어들면 진행 중인
+   * "새 매치" 임시 저장과 서로 덮어쓸 수 있다.
+   */
+  mode?: "create" | "edit";
+  /** mode가 "edit"일 때 기존 매치 데이터로 미리 채운 draft. */
+  initialDraft?: DraftState;
 }) {
-  const [state, action, pending] = useActionState(createMatch, undefined);
+  const [state, formAction, pending] = useActionState(action, undefined);
   const formId = useId();
   const nameListId = `${formId}-my-names`;
 
   const [draft, setDraft] = useState<DraftState>(() =>
+    initialDraft ??
     createDefaultDraft(
       defaultExpansionIds,
       myNames,
@@ -220,6 +233,10 @@ export function MatchForm({
   const draftRestored = useRef(false);
 
   useEffect(() => {
+    if (mode !== "create") {
+      draftRestored.current = true;
+      return;
+    }
     const stored = readDraft(game.slug);
     if (stored) {
       // 마운트 시 localStorage에 남아 있던 임시 저장을 한 번 복원한다.
@@ -233,12 +250,13 @@ export function MatchForm({
       rowCounter = Math.max(rowCounter, maxRestoredId);
     }
     draftRestored.current = true;
-  }, [game.slug]);
+  }, [game.slug, mode]);
 
   useEffect(() => {
+    if (mode !== "create") return;
     if (!draftRestored.current) return;
     writeDraft(game.slug, draft);
-  }, [game.slug, draft]);
+  }, [game.slug, mode, draft]);
 
   // 베이스/확장팩/프로모 토글 선택 상태로부터 매치 입력 화면이 필요한
   // 파생값을 전부 계산한다 — 이 로직은 듄의 베이스 선택 기능 개발 중 여러
@@ -475,8 +493,11 @@ export function MatchForm({
     }
     // 이 시점부터는 폼이 실제로 제출되어 성공 시 대시보드로 리다이렉트되므로
     // (리다이렉트 후에는 이 컴포넌트가 언마운트돼 별도로 지울 기회가 없다)
-    // 임시 저장을 미리 비운다.
-    clearDraft(game.slug);
+    // 임시 저장을 미리 비운다. 수정 모드는 이 임시 저장을 아예 쓰지 않으므로
+    // (게임 slug 공용 키라 "새 매치" 임시 저장과 섞일 수 있어) 건드리지 않는다.
+    if (mode === "create") {
+      clearDraft(game.slug);
+    }
   }
 
   function renderFactionSelect(rowId: string) {
@@ -537,7 +558,7 @@ export function MatchForm({
 
   return (
     <form
-      action={action}
+      action={formAction}
       onSubmit={handleSubmit}
       className="space-y-8 rounded-xl border border-stone-800 bg-stone-900/60 p-6"
     >

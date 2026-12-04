@@ -144,24 +144,28 @@ function parsePlayers(
   return players;
 }
 
-export async function createMatch(
-  _state: CreateMatchState,
+interface ParsedMatchInput {
+  game: { id: string; slug: string };
+  capability: GameCapability;
+  expansionIds: string[];
+  includePromoFactions: boolean;
+  mapId: string | null;
+  colonyIds: string[];
+  coloniesApply: boolean;
+  players: ParsedPlayer[];
+  meId: string | null;
+}
+
+/**
+ * createMatch/updateMatch가 공유하는 폼 파싱/검증 로직. 신규 생성이든
+ * 수정이든 "제출된 폼이 유효한가"는 완전히 동일하게 판단해야 하므로 여기
+ * 한 곳에만 둔다 — 두 액션이 각자 다시 구현하면 검증 규칙이 갈라질 위험이
+ * 있다.
+ */
+async function parseMatchInput(
   formData: FormData,
-): Promise<CreateMatchState> {
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return { error: "로그인이 필요합니다." };
-  }
-  if (user.is_anonymous) {
-    return {
-      error: "게스트는 매치를 기록할 수 없습니다. 회원가입 후 이용해 주세요.",
-    };
-  }
-
+  supabase: Awaited<ReturnType<typeof createClient>>,
+): Promise<{ error: string } | { data: ParsedMatchInput }> {
   const gameId = formData.get("game_id");
   if (typeof gameId !== "string" || !gameId) {
     return { error: "게임 정보가 올바르지 않습니다." };
@@ -273,10 +277,14 @@ export async function createMatch(
     }
   }
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("display_name, tricode")
-    .eq("id", user.id)
+    .eq("id", user!.id)
     .single();
 
   if (profileError) {
@@ -318,69 +326,75 @@ export async function createMatch(
     }
   }
 
-  const { data: match, error: matchError } = await supabase
-    .from("matches")
-    .insert({
-      user_id: user.id,
-      game_id: game.id,
-      include_promo_factions: includePromoFactions,
-    })
-    .select("id")
-    .single();
-
-  if (matchError || !match) {
-    return { error: "매치를 저장하지 못했습니다." };
-  }
-
-  const cleanupAndFail = async (message: string) => {
-    await supabase.from("matches").delete().eq("id", match.id);
-    return { error: message };
+  return {
+    data: {
+      game,
+      capability,
+      expansionIds,
+      includePromoFactions,
+      mapId,
+      colonyIds,
+      coloniesApply,
+      players,
+      meId,
+    },
   };
+}
 
-  if (expansionIds.length > 0) {
+/**
+ * 매치의 자식 테이블(match_expansions/match_players/match_terraforming_mars_colonies)을
+ * 채운다. createMatch는 빈 matchId에 처음 채우고, updateMatch는 기존
+ * 자식을 먼저 지운 뒤 같은 함수로 다시 채운다.
+ */
+async function insertMatchChildren(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  matchId: string,
+  input: ParsedMatchInput,
+): Promise<{ error: string } | { error?: undefined }> {
+  if (input.expansionIds.length > 0) {
     const { error: expansionsError } = await supabase
       .from("match_expansions")
-      .insert(expansionIds.map((expansionId) => ({ match_id: match.id, expansion_id: expansionId })));
+      .insert(input.expansionIds.map((expansionId) => ({ match_id: matchId, expansion_id: expansionId })));
 
     if (expansionsError) {
-      return cleanupAndFail("확장팩 정보를 저장하지 못했습니다.");
+      return { error: "확장팩 정보를 저장하지 못했습니다." };
     }
   }
 
   // 맵은 match_expansions가 먼저 저장되어 있어야 검증할 수 있으므로(맵이
   // 특정 확장팩 전용인 경우) 이 시점에 별도 update로 채운다.
-  if (capability.hasMapSelection && mapId) {
+  if (input.capability.hasMapSelection && input.mapId) {
     const { error: mapError } = await supabase
       .from("matches")
-      .update({ terraforming_mars_map_id: mapId })
-      .eq("id", match.id);
+      .update({ terraforming_mars_map_id: input.mapId })
+      .eq("id", matchId);
 
     if (mapError) {
-      return cleanupAndFail("맵 정보를 저장하지 못했습니다.");
+      return { error: "맵 정보를 저장하지 못했습니다." };
     }
   }
 
-  if (coloniesApply && colonyIds.length > 0) {
+  if (input.coloniesApply && input.colonyIds.length > 0) {
     const { error: coloniesError } = await supabase
       .from("match_terraforming_mars_colonies")
-      .insert(colonyIds.map((colonyId) => ({ match_id: match.id, colony_id: colonyId })));
+      .insert(input.colonyIds.map((colonyId) => ({ match_id: matchId, colony_id: colonyId })));
 
     if (coloniesError) {
-      return cleanupAndFail("개척기지 정보를 저장하지 못했습니다.");
+      return { error: "개척기지 정보를 저장하지 못했습니다." };
     }
   }
 
-  const ranks = assignRanks(players, capability);
+  const ranks = assignRanks(input.players, input.capability);
 
   const { error: playersError } = await supabase.from("match_players").insert(
-    players.map((p) => ({
-      match_id: match.id,
+    input.players.map((p) => ({
+      match_id: matchId,
       name: p.name,
       tricode: p.tricode,
       score: p.score,
       rank: ranks.get(p.id)!,
       is_win: ranks.get(p.id) === 1,
-      is_me: p.id === meId,
+      is_me: p.id === input.meId,
       faction_id: p.factionId,
       color: p.color,
       megacredits: p.megacredits,
@@ -389,7 +403,178 @@ export async function createMatch(
   );
 
   if (playersError) {
-    return cleanupAndFail("플레이어 정보를 저장하지 못했습니다.");
+    return { error: "플레이어 정보를 저장하지 못했습니다." };
+  }
+
+  return {};
+}
+
+export async function createMatch(
+  _state: CreateMatchState,
+  formData: FormData,
+): Promise<CreateMatchState> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { error: "로그인이 필요합니다." };
+  }
+  if (user.is_anonymous) {
+    return {
+      error: "게스트는 매치를 기록할 수 없습니다. 회원가입 후 이용해 주세요.",
+    };
+  }
+
+  const parsed = await parseMatchInput(formData, supabase);
+  if ("error" in parsed) {
+    return { error: parsed.error };
+  }
+  const input = parsed.data;
+
+  const { data: match, error: matchError } = await supabase
+    .from("matches")
+    .insert({
+      user_id: user.id,
+      game_id: input.game.id,
+      include_promo_factions: input.includePromoFactions,
+    })
+    .select("id")
+    .single();
+
+  if (matchError || !match) {
+    return { error: "매치를 저장하지 못했습니다." };
+  }
+
+  const childrenResult = await insertMatchChildren(supabase, match.id, input);
+  if (childrenResult.error) {
+    // 자식 테이블 저장이 중간에 실패하면 부분적으로 생성된 매치를 남기지
+    // 않고 전체를 되돌린다 — 신규 생성이라 매치 자체를 지우는 것으로
+    // 안전하게 되돌릴 수 있다.
+    await supabase.from("matches").delete().eq("id", match.id);
+    return { error: childrenResult.error };
+  }
+
+  redirect("/dashboard");
+}
+
+/**
+ * 기존 매치를 수정한다. matchId는 수정 페이지에서
+ * `updateMatch.bind(null, matchId)`로 미리 묶어 넘긴다(useActionState에
+ * 넘기는 액션은 (prevState, formData) 두 인자만 받아야 하므로).
+ *
+ * 자식 테이블은 diff 대신 "전부 지우고 다시 채우기" 방식으로 처리한다 —
+ * 게임마다 필드 구성이 달라 부분 diff 로직을 game마다 또 만들어야
+ * 하는데, 매치 하나의 자식 레코드 수가 적어(플레이어 수+확장팩 수 정도)
+ * 지우고 다시 넣는 비용이 무시할 만하다. 다만 이 방식은 진짜 트랜잭션이
+ * 아니라서(Supabase JS는 다중 statement 트랜잭션을 지원하지 않음) 자식을
+ * 다시 채우는 중간에 실패하면 그 매치의 자식 데이터가 비어 있는 상태로
+ * 남을 수 있다 — 사용자가 다시 "수정"을 눌러 저장하면 복구된다.
+ */
+export async function updateMatch(
+  matchId: string,
+  _state: CreateMatchState,
+  formData: FormData,
+): Promise<CreateMatchState> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { error: "로그인이 필요합니다." };
+  }
+
+  const { data: existingMatch, error: existingMatchError } = await supabase
+    .from("matches")
+    .select("id, user_id")
+    .eq("id", matchId)
+    .maybeSingle();
+
+  if (existingMatchError || !existingMatch) {
+    return { error: "매치를 찾을 수 없습니다." };
+  }
+  // RLS가 이미 소유자가 아닌 매치의 update/delete를 막지만, 명확한 에러
+  // 메시지를 주기 위해 애플리케이션 레벨에서도 먼저 확인한다.
+  if (existingMatch.user_id !== user.id) {
+    return { error: "이 매치를 수정할 권한이 없습니다." };
+  }
+
+  const parsed = await parseMatchInput(formData, supabase);
+  if ("error" in parsed) {
+    return { error: parsed.error };
+  }
+  const input = parsed.data;
+
+  const { error: matchUpdateError } = await supabase
+    .from("matches")
+    .update({ include_promo_factions: input.includePromoFactions })
+    .eq("id", matchId);
+
+  if (matchUpdateError) {
+    return { error: "매치를 수정하지 못했습니다." };
+  }
+
+  // 자식 레코드는 전부 지우고 다시 채운다(위 docstring 참고).
+  const [deleteExpansions, deletePlayers, deleteColonies] = await Promise.all([
+    supabase.from("match_expansions").delete().eq("match_id", matchId),
+    supabase.from("match_players").delete().eq("match_id", matchId),
+    supabase.from("match_terraforming_mars_colonies").delete().eq("match_id", matchId),
+  ]);
+  if (deleteExpansions.error || deletePlayers.error || deleteColonies.error) {
+    return { error: "기존 매치 정보를 정리하지 못했습니다." };
+  }
+
+  const childrenResult = await insertMatchChildren(supabase, matchId, input);
+  if (childrenResult.error) {
+    return { error: childrenResult.error };
+  }
+
+  redirect("/dashboard");
+}
+
+export type DeleteMatchState = { error?: string } | undefined;
+
+/**
+ * 매치를 삭제한다. match_players/match_expansions/
+ * match_terraforming_mars_colonies는 전부 `on delete cascade`로 매치 삭제
+ * 시 함께 삭제된다(각 테이블 migration 참고).
+ */
+export async function deleteMatch(
+  _state: DeleteMatchState,
+  formData: FormData,
+): Promise<DeleteMatchState> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { error: "로그인이 필요합니다." };
+  }
+
+  const matchId = formData.get("match_id");
+  if (typeof matchId !== "string" || !matchId) {
+    return { error: "매치 정보가 올바르지 않습니다." };
+  }
+
+  const { data: existingMatch, error: existingMatchError } = await supabase
+    .from("matches")
+    .select("id, user_id")
+    .eq("id", matchId)
+    .maybeSingle();
+
+  if (existingMatchError || !existingMatch) {
+    return { error: "매치를 찾을 수 없습니다." };
+  }
+  if (existingMatch.user_id !== user.id) {
+    return { error: "이 매치를 삭제할 권한이 없습니다." };
+  }
+
+  const { error: deleteError } = await supabase.from("matches").delete().eq("id", matchId);
+  if (deleteError) {
+    return { error: "매치를 삭제하지 못했습니다." };
   }
 
   redirect("/dashboard");

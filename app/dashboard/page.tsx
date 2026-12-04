@@ -68,7 +68,7 @@ export default async function DashboardPage({
       // 매치도 함께 노출한다.
       supabase
         .from("matches")
-        .select("id, game_id, played_at, created_at, terraforming_mars_map_id")
+        .select("id, game_id, user_id, played_at, created_at, terraforming_mars_map_id")
         .order("played_at", { ascending: false })
         .order("created_at", { ascending: false }),
       // 마찬가지로 match_players도 소유 매치 또는 이름이 일치하는 매치의
@@ -132,6 +132,7 @@ export default async function DashboardPage({
   const matchRecords = (matches ?? []).map((m) => ({
     id: m.id,
     gameId: m.game_id,
+    userId: m.user_id,
     playedAt: m.played_at,
     createdAt: m.created_at,
     mapId: m.terraforming_mars_map_id,
@@ -191,6 +192,7 @@ export default async function DashboardPage({
       nameKo: f.name_ko,
       nameEn: f.name_en,
     })),
+    user?.id ?? null,
   );
 
   const selectedGame = selectedSlug

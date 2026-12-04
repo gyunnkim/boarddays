@@ -1,17 +1,55 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useActionState, useState } from "react";
 import { Badge } from "@/components/badge";
 import type { Locale } from "@/lib/i18n/config";
 import { pickLocalized } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionary";
 import { formatTemplate } from "@/lib/i18n/format";
 import type { MatchHistoryEntry } from "@/lib/domain/match-history";
+import { deleteMatch } from "@/app/dashboard/matches/actions";
 
 const PAGE_SIZE = 20;
 
 function formatDate(playedAt: string) {
   return playedAt.replaceAll("-", ".");
+}
+
+/**
+ * 매치 하나를 삭제하는 버튼. 목록 항목마다 독립된 컴포넌트 인스턴스로
+ * 렌더링해야 useActionState를 map 콜백 안에서 직접 호출하지 않을 수 있다
+ * (훅은 각 컴포넌트의 최상위에서만 호출해야 한다).
+ */
+function DeleteMatchButton({
+  matchId,
+  dict,
+}: {
+  matchId: string;
+  dict: Dictionary;
+}) {
+  const [state, action, pending] = useActionState(deleteMatch, undefined);
+
+  return (
+    <form
+      action={action}
+      onSubmit={(event) => {
+        if (!window.confirm(dict.dashboard.deleteConfirm)) {
+          event.preventDefault();
+        }
+      }}
+    >
+      <input type="hidden" name="match_id" value={matchId} />
+      <button
+        type="submit"
+        disabled={pending}
+        className="text-xs text-stone-500 transition-colors hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {pending ? dict.dashboard.deleting : dict.dashboard.delete}
+      </button>
+      {state?.error && <p className="mt-1 text-xs text-red-400">{state.error}</p>}
+    </form>
+  );
 }
 
 export function MatchHistoryList({
@@ -58,9 +96,22 @@ export function MatchHistoryList({
                     </Badge>
                   )}
                 </div>
-                <span className="text-xs text-stone-500">
-                  {formatDate(entry.playedAt)}
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-stone-500">
+                    {formatDate(entry.playedAt)}
+                  </span>
+                  {entry.isOwner && (
+                    <div className="flex items-center gap-3">
+                      <Link
+                        href={`/dashboard/matches/${entry.matchId}/edit`}
+                        className="text-xs text-stone-500 transition-colors hover:text-stone-200"
+                      >
+                        {dict.dashboard.edit}
+                      </Link>
+                      <DeleteMatchButton matchId={entry.matchId} dict={dict} />
+                    </div>
+                  )}
+                </div>
               </div>
               <ul className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
                 {entry.players.map((player, index) => (

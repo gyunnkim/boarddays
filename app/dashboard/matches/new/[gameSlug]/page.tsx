@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getGameCapability } from "@/lib/domain/capabilities";
 import { MatchForm } from "./match-form";
+import { createMatch } from "../../actions";
 import { GuestGate } from "@/components/guest-gate";
 import { getLocale } from "@/lib/i18n/get-locale";
 import { getDictionary } from "@/lib/i18n/dictionary";
@@ -151,6 +152,7 @@ export default async function NewMatchGameFormPage({
         defaultExpansionIds={defaultExpansionIds}
         locale={locale}
         dict={dict.matchForm}
+        action={createMatch}
       />
     </div>
   );

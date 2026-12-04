@@ -17,6 +17,8 @@ const TFM_EXPANSION_DISPLAY_CUTOFF = "2026-08-01";
 export interface MatchRecord {
   id: string;
   gameId: string;
+  /** 매치를 기록(소유)한 계정. 수정/삭제 가능 여부를 판단하는 기준이다. */
+  userId: string;
   playedAt: string;
   /**
    * 매치를 기록한(DB에 insert한) 시각. played_at이 date(시각 정보 없음)라
@@ -124,6 +126,12 @@ export interface MatchHistoryEntry {
   map: MapCatalogEntry | null;
   /** 매치에 참여한 모든 플레이어, 등수(rank) 오름차순 정렬. */
   players: MatchHistoryPlayer[];
+  /**
+   * 현재 로그인한 계정이 이 매치를 기록했는지(소유자인지). 이름+트라이코드
+   * 일치로만 조회 가능한 남의 매치는 false — 수정/삭제 버튼은 true일 때만
+   * 보여준다(README "읽기 전용" 원칙).
+   */
+  isOwner: boolean;
 }
 
 /**
@@ -142,6 +150,8 @@ export function buildMatchHistory(
   allPlayers: MatchPlayerRecord[] = [],
   mapCatalog: MapCatalogEntry[] = [],
   factionCatalog: FactionCatalogEntry[] = [],
+  /** 현재 로그인한 계정 id. 비로그인/게스트면 null. */
+  currentUserId: string | null = null,
 ): MatchHistoryEntry[] {
   const gameById = new Map(games.map((g) => [g.id, g]));
   const matchById = new Map(matches.map((m) => [m.id, m]));
@@ -210,6 +220,7 @@ export function buildMatchHistory(
       players,
       expansions: showExpansions ? (expansionsByMatch.get(match.id) ?? []) : [],
       isWin: result.isWin,
+      isOwner: currentUserId !== null && match.userId === currentUserId,
     });
   }
 

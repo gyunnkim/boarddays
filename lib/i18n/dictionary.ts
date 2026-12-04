@@ -44,6 +44,10 @@ export interface Dictionary {
     loadMore: string;
     guestNewMatchHint: string;
     guestSignupCta: string;
+    edit: string;
+    delete: string;
+    deleteConfirm: string;
+    deleting: string;
   };
   login: {
     heading: string;
@@ -95,6 +99,10 @@ export interface Dictionary {
   newMatch: {
     title: string;
     subtitle: string;
+    fillHint: string;
+  };
+  editMatch: {
+    title: string;
     fillHint: string;
   };
   guestGate: {
@@ -172,6 +180,10 @@ const ko: Dictionary = {
     guestNewMatchHint:
       "게스트는 전적을 기록할 수 없어요. 회원가입하면 저장할 수 있습니다.",
     guestSignupCta: "회원가입하고 기록하기",
+    edit: "수정",
+    delete: "삭제",
+    deleteConfirm: "이 매치를 삭제하시겠어요? 되돌릴 수 없습니다.",
+    deleting: "삭제 중...",
   },
   login: {
     heading: "로그인",
@@ -229,6 +241,10 @@ const ko: Dictionary = {
     title: "새 매치 기록",
     subtitle: "먼저 플레이한 게임을 선택하세요.",
     fillHint: "사용한 확장팩과 플레이어별 결과를 입력하세요.",
+  },
+  editMatch: {
+    title: "매치 수정",
+    fillHint: "확장팩과 플레이어별 결과를 수정하세요.",
   },
   guestGate: {
     title: "회원가입이 필요해요",
@@ -306,6 +322,10 @@ const en: Dictionary = {
     guestNewMatchHint:
       "Guests can't record matches. Sign up to save your results.",
     guestSignupCta: "Sign up to record",
+    edit: "Edit",
+    delete: "Delete",
+    deleteConfirm: "Delete this match? This can't be undone.",
+    deleting: "Deleting...",
   },
   login: {
     heading: "Log in",
@@ -362,6 +382,10 @@ const en: Dictionary = {
     title: "Log new match",
     subtitle: "First, choose the game you played.",
     fillHint: "Enter the expansions used and each player's result.",
+  },
+  editMatch: {
+    title: "Edit match",
+    fillHint: "Update the expansions and each player's result.",
   },
   guestGate: {
     title: "Sign up required",
