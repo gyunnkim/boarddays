@@ -52,6 +52,15 @@ export interface BaseSelectionConfig {
   options: BaseSelectionOption[];
 }
 
+export interface TiebreakerPriorityConfig {
+  /**
+   * 플레이어별 "동점 우선순위" 체크박스에 표시할 라벨. 점수가 같을 때
+   * 체크된 플레이어가 더 높은(숫자가 작은) 등수를 받는다 (예: 듄: 임페리움
+   * 턴 순서 기준 동점 처리 규칙).
+   */
+  labelKo: string;
+}
+
 export interface PromoFactionsConfig {
   /** "프로모 기업 추가" 토글 버튼에 표시할 라벨. */
   labelKo: string;
@@ -133,6 +142,11 @@ export interface GameCapability {
    * (주 확장팩)만으로는 표현되지 않는 추가 확장팩 선택 요구사항을 적용한다.
    */
   factionExtraRequirements?: FactionExtraRequirement[];
+  /**
+   * 있으면 플레이어별 "동점 우선순위" 체크박스를 켠다. 점수가 같은
+   * 플레이어들 중 체크된 플레이어가 더 높은 등수를 받는다.
+   */
+  tiebreakerPriority?: TiebreakerPriorityConfig;
 }
 
 /**
@@ -188,6 +202,11 @@ export function getGameCapability(slug: string): GameCapability | null {
         factionExtraRequirements: [
           { factionSlug: "cota-odax", requiresExpansionSlug: "rise-of-ix" },
         ],
+        // 듄: 임페리움은 점수가 같을 때 턴 순서(선 플레이어와 가까운 쪽)로
+        // 동점을 깨는 우선순위 규칙이 있다(사용자 확정). 매치 입력 화면에서
+        // 어느 플레이어가 그 우선순위를 가졌는지 체크하면, 점수가 같은
+        // 플레이어들 중 체크된 쪽이 더 높은 등수를 받는다.
+        tiebreakerPriority: { labelKo: "동점 우선순위" },
       };
     case "seti":
       return {

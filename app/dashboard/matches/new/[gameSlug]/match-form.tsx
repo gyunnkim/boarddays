@@ -92,6 +92,7 @@ interface DraftState {
   tricodeByRow: Record<string, string>;
   scoreByRow: Record<string, string>;
   mcByRow: Record<string, string>;
+  tiebreakerByRow: Record<string, boolean>;
 }
 
 function createDefaultDraft(
@@ -120,6 +121,7 @@ function createDefaultDraft(
     tricodeByRow: { [initialPlayers[0].id]: myTricode ?? "" },
     scoreByRow: {},
     mcByRow: {},
+    tiebreakerByRow: {},
   };
 }
 
@@ -202,6 +204,7 @@ export function MatchForm({
     tricodeByRow,
     scoreByRow,
     mcByRow,
+    tiebreakerByRow,
   } = draft;
 
   const [colorErrorRowIds, setColorErrorRowIds] = useState<Set<string>>(
@@ -376,6 +379,7 @@ export function MatchForm({
         tricodeByRow: dropId(prev.tricodeByRow),
         scoreByRow: dropId(prev.scoreByRow),
         mcByRow: dropId(prev.mcByRow),
+        tiebreakerByRow: dropId(prev.tiebreakerByRow),
       };
     });
     setColorErrorRowIds((prev) => {
@@ -905,6 +909,30 @@ export function MatchForm({
                         className="w-full rounded-md border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-50 outline-none focus:border-amber-600"
                       />
                     </div>
+                  )}
+
+                  {capability.tiebreakerPriority && (
+                    <label className="flex shrink-0 items-center gap-2 self-end rounded-md border border-stone-700 bg-stone-950 px-3 py-2 text-xs text-stone-200">
+                      <input
+                        type="checkbox"
+                        checked={tiebreakerByRow[row.id] ?? false}
+                        onChange={(e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            tiebreakerByRow: {
+                              ...prev.tiebreakerByRow,
+                              [row.id]: e.target.checked,
+                            },
+                          }))
+                        }
+                      />
+                      <input
+                        type="hidden"
+                        name={`player_tiebreaker_${row.id}`}
+                        value={tiebreakerByRow[row.id] ? "true" : "false"}
+                      />
+                      {capability.tiebreakerPriority.labelKo}
+                    </label>
                   )}
 
                   {players.length > 1 && (
