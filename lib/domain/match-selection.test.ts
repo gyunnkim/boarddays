@@ -63,9 +63,6 @@ const DUNE_CAPABILITY: GameCapability = {
     groupSlug: "choam",
     requiresBaseSlug: "dune-imperium-uprising",
   },
-  factionExtraRequirements: [
-    { factionSlug: "cota-odax", requiresExpansionSlug: "rise-of-ix" },
-  ],
 };
 
 function availableFactionIds(
@@ -144,15 +141,10 @@ describe("computeAvailableFactions", () => {
     expect(availableFactionIds("dune-imperium", [], true)).not.toContain(SHADDAM.id);
   });
 
-  it("코타 오닥스는 혈통과 익스의 부상이 모두 선택되어야 보인다", () => {
-    expect(availableFactionIds("dune-imperium", [BLOODLINES_EXPANSION.id])).not.toContain(
+  it("코타 오닥스는 혈통만 선택해도 보인다(익스의 부상은 필요 없음)", () => {
+    expect(availableFactionIds("dune-imperium", [])).not.toContain(COTA_ODAX.id);
+    expect(availableFactionIds("dune-imperium", [BLOODLINES_EXPANSION.id])).toContain(
       COTA_ODAX.id,
     );
-    expect(
-      availableFactionIds("dune-imperium", [
-        BLOODLINES_EXPANSION.id,
-        RISE_OF_IX_EXPANSION.id,
-      ]),
-    ).toContain(COTA_ODAX.id);
   });
 });

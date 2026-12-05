@@ -95,7 +95,7 @@ export function computeAvailableFactions<TFaction extends FactionLike>(
   capability: GameCapability,
   selection: Pick<
     MatchSelectionResult<ExpansionLike>,
-    "effectiveExpansionIds" | "selectedExpansionSlugs" | "promoFactionsEnabled" | "baseFactionsEnabled"
+    "effectiveExpansionIds" | "promoFactionsEnabled" | "baseFactionsEnabled"
   >,
   promoFactionsOn: boolean,
 ): TFaction[] {
@@ -106,15 +106,6 @@ export function computeAvailableFactions<TFaction extends FactionLike>(
     if (f.expansion_id === null) {
       return selection.baseFactionsEnabled;
     }
-    if (!selection.effectiveExpansionIds.has(f.expansion_id)) {
-      return false;
-    }
-    const extraRequirement = capability.factionExtraRequirements?.find(
-      (r) => r.factionSlug === f.slug,
-    );
-    if (extraRequirement) {
-      return selection.selectedExpansionSlugs.has(extraRequirement.requiresExpansionSlug);
-    }
-    return true;
+    return selection.effectiveExpansionIds.has(f.expansion_id);
   });
 }

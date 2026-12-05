@@ -243,40 +243,6 @@ async function parseMatchInput(
     return { error: "플레이어 정보를 다시 확인해 주세요." };
   }
 
-  // factionExtraRequirements 검증: player_factions.expansion_id(주 확장팩)
-  // 만으로는 표현되지 않는 "리더 선택 시 다른 확장팩도 함께 선택되어야
-  // 한다" 규칙(예: 혈통의 코타 오닥스는 익스의 부상도 필요)을 확인한다.
-  // 클라이언트의 UI 필터링과 무관하게 서버에서 다시 확인한다.
-  if (capability.factionExtraRequirements && capability.factionExtraRequirements.length > 0) {
-    const usedFactionIds = players
-      .map((p) => p.factionId)
-      .filter((id): id is string => id !== null);
-
-    if (usedFactionIds.length > 0) {
-      const { data: factionRows, error: factionLookupError } = await supabase
-        .from("player_factions")
-        .select("id, slug")
-        .eq("game_id", game.id)
-        .in("id", usedFactionIds);
-
-      if (factionLookupError || !factionRows) {
-        return { error: "리더 정보를 확인하지 못했습니다." };
-      }
-
-      const slugByFactionId = new Map(factionRows.map((f) => [f.id, f.slug]));
-      for (const requirement of capability.factionExtraRequirements) {
-        const isUsed = usedFactionIds.some(
-          (id) => slugByFactionId.get(id) === requirement.factionSlug,
-        );
-        if (isUsed && !selectedExpansionSlugs.has(requirement.requiresExpansionSlug)) {
-          return {
-            error: "선택한 리더를 사용하려면 추가 확장팩을 함께 선택해야 합니다.",
-          };
-        }
-      }
-    }
-  }
-
   const {
     data: { user },
   } = await supabase.auth.getUser();

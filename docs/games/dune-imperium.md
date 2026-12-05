@@ -113,22 +113,24 @@ slug는 안정적으로 유지하고, 화면 표시명(한글)과 분리해서 �
 
 ### 혈통 (bloodlines) 확장 추가 리더
 
-가문 구분이 애매해 house 묶음 없이 추가한다(사용자 확정). "코타 오닥스"는
-익스 출신 리더라 혈통과 익스의 부상이 모두 선택되어 있어야 고를 수 있다.
-영문 표기는 한글 표기를 바탕으로 한 표기이며 공식 영문 표기 확인이
-필요하다.
+가문 구분이 애매해 house 묶음 없이 추가한다(사용자 확정). 영문 표기는
+한글 표기를 바탕으로 한 표기이며 공식 영문 표기 확인이 필요하다.
 
-| 리더 (KR) | 리더 (EN, 확인 필요) | slug | 비고 |
-| --- | --- | --- | --- |
-| 던칸 아이다호 | Duncan Idaho | duncan-idaho | |
-| 리에트 카인즈 | Liet-Kynes | liet-kynes | |
-| 가이우스 헬렌 모히암 | Gaius Helen Mohiam | gaius-helen-mohiam | |
-| 하시미르 펜링 백작 | Count Hasimir Fenring | count-hasimir-fenring | |
-| 조타수 이르쿤 | Helmsman Irkun | helmsman-irkun | |
-| 에스마르 튜엑 | Esmar Tuek | esmar-tuek | |
-| 파이터 드 브리즈 | Piter De Vries | piter-de-vries | |
-| 챤니 | Chani | chani | |
-| 코타 오닥스 | Cota Odax | cota-odax | 익스의 부상도 함께 선택되어야 함 |
+| 리더 (KR) | 리더 (EN, 확인 필요) | slug |
+| --- | --- | --- |
+| 던칸 아이다호 | Duncan Idaho | duncan-idaho |
+| 리에트 카인즈 | Liet-Kynes | liet-kynes |
+| 가이우스 헬렌 모히암 | Gaius Helen Mohiam | gaius-helen-mohiam |
+| 하시미르 펜링 백작 | Count Hasimir Fenring | count-hasimir-fenring |
+| 조타수 이르쿤 | Helmsman Irkun | helmsman-irkun |
+| 에스마르 튜엑 | Esmar Tuek | esmar-tuek |
+| 파이터 드 브리즈 | Piter De Vries | piter-de-vries |
+| 챤니 | Chani | chani |
+| 코타 오닥스 | Cota Odax | cota-odax |
+
+"코타 오닥스"는 익스 출신 리더지만, 익스의 부상을 추가로 요구하지는
+않는다 — 혈통만 선택해도 고를 수 있다(사용자 정정, 2026-12-05. 이전에는
+익스의 부상도 함께 필요하다고 잘못 기록했었다).
 
 ## Capability
 
@@ -143,8 +145,6 @@ slug는 안정적으로 유지하고, 화면 표시명(한글)과 분리해서 �
 - `promoFactions`(초암공사/CHOAM): `requiresBaseSlug`가 "듄 임페리움: 봉기"
   베이스일 때만 체크버튼을 노출한다. 켜면 샤담 코리노 4세가 선택지에
   추가된다.
-- `factionExtraRequirements`: 코타 오닥스처럼 주 확장팩(혈통) 외에 다른
-  확장팩(익스의 부상)도 함께 선택되어야 하는 리더에 적용한다.
 - `tiebreakerPriority`: 점수가 같을 때 턴 순서 우선권으로 동점을 깨는
   규칙(사용자 확정). 아래 [동점 처리 규칙](#동점-처리-규칙-확정) 참고.
 

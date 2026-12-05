@@ -93,18 +93,6 @@ export interface PromoFactionsConfig {
   requiresBaseSlug?: string;
 }
 
-export interface FactionExtraRequirement {
-  /** 이 진영(player_factions) slug를 선택하면 추가 조건을 요구한다. */
-  factionSlug: string;
-  /**
-   * 이 확장팩 slug도 함께 선택되어야 한다. player_factions.expansion_id가
-   * 가리키는 "주" 확장팩 하나만으로는 표현할 수 없는 "두 확장팩을 모두
-   * 선택해야 쓸 수 있는 리더"(예: 혈통의 익스 출신 리더는 익스의 부상도
-   * 함께 있어야 한다) 같은 경우에 쓴다.
-   */
-  requiresExpansionSlug: string;
-}
-
 export interface GameCapability {
   hasFactions: boolean;
   factionLabel?: string;
@@ -150,11 +138,6 @@ export interface GameCapability {
    * 항상 사용된 것으로 저장된다.
    */
   baseSelection?: BaseSelectionConfig;
-  /**
-   * 있으면 특정 진영(리더 등)을 선택했을 때 player_factions.expansion_id
-   * (주 확장팩)만으로는 표현되지 않는 추가 확장팩 선택 요구사항을 적용한다.
-   */
-  factionExtraRequirements?: FactionExtraRequirement[];
   /**
    * 있으면 플레이어별 "동점 우선순위" 체크박스를 켠다. 점수가 같은
    * 플레이어들 중 체크된 플레이어가 더 높은 등수를 받는다.
@@ -213,13 +196,6 @@ export function getGameCapability(slug: string): GameCapability | null {
           groupSlug: "choam",
           requiresBaseSlug: "dune-imperium-uprising",
         },
-        // 혈통 확장의 "코타 오닥스"는 익스 출신 리더라 혈통과 익스의 부상이
-        // 모두 선택되어 있어야 고를 수 있다(사용자 확정). player_factions
-        // 행의 expansion_id는 혈통으로 두고, 여기서 익스의 부상 요구사항을
-        // 추가로 건다.
-        factionExtraRequirements: [
-          { factionSlug: "cota-odax", requiresExpansionSlug: "rise-of-ix" },
-        ],
         // 듄: 임페리움은 점수가 같을 때 턴 순서(선 플레이어와 가까운 쪽)로
         // 동점을 깨는 우선순위 규칙이 있다(사용자 확정). 매치 입력 화면에서
         // 어느 플레이어가 그 우선순위를 가졌는지 체크하면, 점수가 같은
