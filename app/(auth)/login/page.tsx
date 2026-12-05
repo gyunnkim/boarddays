@@ -6,5 +6,12 @@ export default async function LoginPage() {
   const locale = await getLocale();
   const dict = getDictionary(locale);
 
-  return <LoginForm dict={dict.login} guestDict={dict.guest} locale={locale} />;
+  return (
+    <LoginForm
+      dict={dict.login}
+      guestDict={dict.guest}
+      themeDict={dict.theme}
+      locale={locale}
+    />
+  );
 }

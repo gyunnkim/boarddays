@@ -314,7 +314,7 @@ export default async function DashboardPage({
           <div className="flex flex-col items-end gap-1">
             <Link
               href="/signup"
-              className="rounded-md bg-amber-100 px-3 py-2 text-sm font-medium text-stone-950 transition-colors hover:bg-amber-200"
+              className="rounded-md bg-amber-100 px-3 py-2 text-sm font-medium text-black transition-colors hover:bg-amber-200"
             >
               {dict.dashboard.guestSignupCta}
             </Link>
@@ -325,7 +325,7 @@ export default async function DashboardPage({
         ) : (
           <Link
             href="/dashboard/matches/new"
-            className="rounded-md bg-amber-100 px-3 py-2 text-sm font-medium text-stone-950 transition-colors hover:bg-amber-200"
+            className="rounded-md bg-amber-100 px-3 py-2 text-sm font-medium text-black transition-colors hover:bg-amber-200"
           >
             {dict.dashboard.newMatch}
           </Link>

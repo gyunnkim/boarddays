@@ -6,19 +6,23 @@ import { signUp } from "../actions";
 import type { Dictionary } from "@/lib/i18n/dictionary";
 import type { Locale } from "@/lib/i18n/config";
 import { LocaleToggle } from "@/components/locale-toggle";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export function SignupForm({
   dict,
+  themeDict,
   locale,
 }: {
   dict: Dictionary["signup"];
+  themeDict: Dictionary["theme"];
   locale: Locale;
 }) {
   const [state, action, pending] = useActionState(signUp, undefined);
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-16">
-      <div className="flex w-full max-w-sm justify-end">
+      <div className="flex w-full max-w-sm items-center justify-end gap-1">
+        <ThemeToggle dict={themeDict} />
         <LocaleToggle locale={locale} />
       </div>
       <form
@@ -88,7 +92,7 @@ export function SignupForm({
         <button
           type="submit"
           disabled={pending}
-          className="w-full rounded-md bg-amber-100 px-3 py-2 text-sm font-medium text-stone-950 transition-colors hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
+          className="w-full rounded-md bg-amber-100 px-3 py-2 text-sm font-medium text-black transition-colors hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {pending ? dict.submitting : dict.submit}
         </button>

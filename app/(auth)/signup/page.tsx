@@ -6,5 +6,5 @@ export default async function SignupPage() {
   const locale = await getLocale();
   const dict = getDictionary(locale);
 
-  return <SignupForm dict={dict.signup} locale={locale} />;
+  return <SignupForm dict={dict.signup} themeDict={dict.theme} locale={locale} />;
 }

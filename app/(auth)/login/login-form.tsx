@@ -7,14 +7,17 @@ import { GuestLoginButton } from "../guest-button";
 import type { Dictionary } from "@/lib/i18n/dictionary";
 import type { Locale } from "@/lib/i18n/config";
 import { LocaleToggle } from "@/components/locale-toggle";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export function LoginForm({
   dict,
   guestDict,
+  themeDict,
   locale,
 }: {
   dict: Dictionary["login"];
   guestDict: Dictionary["guest"];
+  themeDict: Dictionary["theme"];
   locale: Locale;
 }) {
   const [state, action, pending] = useActionState(signIn, undefined);
@@ -22,7 +25,8 @@ export function LoginForm({
   return (
     <div className="flex flex-1 items-center justify-center px-4 py-16">
       <div className="w-full max-w-sm space-y-5">
-        <div className="flex justify-end">
+        <div className="flex items-center justify-end gap-1">
+          <ThemeToggle dict={themeDict} />
           <LocaleToggle locale={locale} />
         </div>
         <form
@@ -73,7 +77,7 @@ export function LoginForm({
           <button
             type="submit"
             disabled={pending}
-            className="w-full rounded-md bg-amber-100 px-3 py-2 text-sm font-medium text-stone-950 transition-colors hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-md bg-amber-100 px-3 py-2 text-sm font-medium text-black transition-colors hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {pending ? dict.submitting : dict.submit}
           </button>

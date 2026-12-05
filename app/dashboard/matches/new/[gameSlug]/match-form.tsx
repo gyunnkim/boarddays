@@ -1044,7 +1044,7 @@ export function MatchForm({
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-md bg-amber-100 px-3 py-2 text-sm font-medium text-stone-950 transition-colors hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full rounded-md bg-amber-100 px-3 py-2 text-sm font-medium text-black transition-colors hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {pending ? dict.saving : dict.save}
       </button>

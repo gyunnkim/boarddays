@@ -5,6 +5,7 @@ import { signOut } from "@/app/(auth)/actions";
 import { getLocale } from "@/lib/i18n/get-locale";
 import { getDictionary } from "@/lib/i18n/dictionary";
 import { LocaleToggle } from "@/components/locale-toggle";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { PlayerSearchBar } from "@/components/player-search-bar";
 
 export default async function DashboardLayout({
@@ -38,7 +39,10 @@ export default async function DashboardLayout({
           <PlayerSearchBar dict={dict.dashboard} />
         </div>
         <div className="flex items-center gap-4">
-          <LocaleToggle locale={locale} />
+          <div className="flex items-center gap-1">
+            <ThemeToggle dict={dict.theme} />
+            <LocaleToggle locale={locale} />
+          </div>
           <Link
             href="/dashboard/settings"
             className="text-sm text-stone-400 transition-colors hover:text-stone-100"

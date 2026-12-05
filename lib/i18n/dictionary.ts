@@ -5,6 +5,12 @@ export interface Dictionary {
     settings: string;
     logout: string;
   };
+  theme: {
+    label: string;
+    system: string;
+    light: string;
+    dark: string;
+  };
   dashboard: {
     title: string;
     subtitle: string;
@@ -142,6 +148,12 @@ const ko: Dictionary = {
   header: {
     settings: "설정",
     logout: "로그아웃",
+  },
+  theme: {
+    label: "화면 모드",
+    system: "시스템 설정",
+    light: "라이트 모드",
+    dark: "다크 모드",
   },
   dashboard: {
     title: "대시보드",
@@ -283,6 +295,12 @@ const en: Dictionary = {
   header: {
     settings: "Settings",
     logout: "Log out",
+  },
+  theme: {
+    label: "Display mode",
+    system: "System",
+    light: "Light mode",
+    dark: "Dark mode",
   },
   dashboard: {
     title: "Dashboard",

@@ -16,7 +16,7 @@ export function GuestGate({ dict }: { dict: Dictionary }) {
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Link
           href="/signup"
-          className="rounded-md bg-amber-100 px-3 py-2 text-sm font-medium text-stone-950 transition-colors hover:bg-amber-200"
+          className="rounded-md bg-amber-100 px-3 py-2 text-sm font-medium text-black transition-colors hover:bg-amber-200"
         >
           {dict.guestGate.cta}
         </Link>

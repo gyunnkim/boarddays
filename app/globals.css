@@ -4,3 +4,32 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
+
+/*
+ * 라이트 모드. Tailwind v4는 bg-stone-950 같은 유틸리티를
+ * `var(--color-stone-950)`로 컴파일하므로(빌드 산출물로 확인함), 여기서
+ * stone 스케일 변수만 뒤집어 재정의하면 컴포넌트 코드를 건드리지 않고도
+ * 앱 전체의 배경/글자/테두리 색이 라이트 모드로 뒤집힌다 — 지금까지 모든
+ * 화면이 stone-50(밝음)~stone-950(어두움) 스케일만으로 배경/글자/테두리를
+ * 표현해 왔기 때문에 가능한 방식이다. amber/red/emerald/blue/violet/yellow
+ * 같은 강조색은 두 테마 모두에서 그대로 쓴다(채도가 높아 밝은/어두운
+ * 배경 모두에서 읽을 수 있음).
+ *
+ * data-theme은 항상 "light" 또는 "dark" 둘 중 하나로 resolve되어
+ * <html>에 설정된다(components/theme-toggle.tsx 참고) — "system"은
+ * 사용자가 고른 "선호"일 뿐, 실제 DOM에는 반영 시점에 OS 설정을 읽어
+ * light/dark로 바꿔 저장한다.
+ */
+[data-theme="light"] {
+  --color-stone-50: #0c0a09;
+  --color-stone-100: #1c1917;
+  --color-stone-200: #292524;
+  --color-stone-300: #44403b;
+  --color-stone-400: #57534d;
+  --color-stone-500: #79716b;
+  --color-stone-600: #a6a09b;
+  --color-stone-700: #d6d3d1;
+  --color-stone-800: #e7e5e4;
+  --color-stone-900: #f5f5f4;
+  --color-stone-950: #fafaf9;
+}
